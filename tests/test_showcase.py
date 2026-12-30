@@ -31,3 +31,13 @@ def test_readiness_requires_recent_worker_heartbeat(settings, store):
         assert client.get('/ready').status_code == 503
         store.worker_seen('test-worker')
         assert client.get('/ready').status_code == 200
+
+
+def test_pages_and_assets_are_revalidated_after_a_deploy(settings):
+    with TestClient(create_app(settings)) as client:
+        for path in ('/', '/showcase', '/static/style.css', '/static/app.js'):
+            response = client.get(path)
+            assert response.headers['cache-control'] == 'no-cache'
+        etag = response.headers['etag']
+        assert client.get('/static/app.js', headers={'If-None-Match': etag}).status_code == 304
+        assert client.get('/api/session').headers['cache-control'] == 'no-store'

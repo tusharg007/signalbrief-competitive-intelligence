@@ -75,6 +75,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
         if request.url.path.startswith("/api"):
             response.headers["Cache-Control"] = "no-store"
+        else:
+            # Without this, browsers guess a lifetime and keep serving pages from an older deploy.
+            response.headers["Cache-Control"] = "no-cache"
         return response
 
     def authenticated(request: Request):
